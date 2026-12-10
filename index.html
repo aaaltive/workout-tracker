@@ -581,6 +581,16 @@ function setExerciseOverride(id, patch){
   if(!DATA.settings.exerciseOverrides) DATA.settings.exerciseOverrides = {};
   DATA.settings.exerciseOverrides[id] = {...(DATA.settings.exerciseOverrides[id]||{}), ...patch};
 }
+// Remembered +/- amount for the one-tap weight buttons (per exercise, default 5).
+function weightStepFor(id){
+  const v = (DATA.settings.weightStep || {})[id];
+  return v>0 ? v : 5;
+}
+function setWeightStep(id, v){
+  if(!DATA.settings.weightStep) DATA.settings.weightStep = {};
+  DATA.settings.weightStep[id] = v;
+  saveData();
+}
 function clearExerciseOverride(id){
   if(DATA.settings.exerciseOverrides) delete DATA.settings.exerciseOverrides[id];
 }
@@ -1197,6 +1207,13 @@ function renderToday(){
           </div>`;
       } else {
         srBlock = `<div class="ex-sr">${it.sr}${canEdit ? ` <button class="btn small ghost" data-editex="${it.id}" style="margin-left:4px;padding:2px 9px;font-size:11px;">Edit</button>` : ""}</div>
+          ${it._weightEditable ? `
+          <div class="wstep" style="display:flex;align-items:center;gap:6px;margin-top:6px;">
+            <button class="btn small ghost" data-wadj="${it.id}" data-sign="-1" style="padding:3px 12px;font-size:15px;line-height:1;">−</button>
+            <input type="number" inputmode="decimal" min="0" step="0.5" id="wstep_${it.id}" data-wstep="${it.id}" value="${weightStepFor(it.id)}" style="width:64px;text-align:center;">
+            <button class="btn small ghost" data-wadj="${it.id}" data-sign="1" style="padding:3px 12px;font-size:15px;line-height:1;">+</button>
+            <span style="font-size:11.5px;color:var(--muted);">lb · from now on</span>
+          </div>` : ""}
           ${it._progressionDue ? `<div style="font-size:11.5px;color:#9A7B1F;margin-top:3px;">💡 Same weight 2+ weeks — maybe bump it up if it's getting easy.</div>` : ""}`;
       }
       html += `
@@ -1260,6 +1277,27 @@ function renderToday(){
           updateWeightTracking(id, it._weight, key);
         }
       }
+      saveData();
+      renderToday();
+    };
+  });
+  // one-tap weight up/down: changes the exercise's weight for today and every future
+  // occurrence. Days already completed keep their own snapshot, so history is untouched.
+  view.querySelectorAll("[data-wstep]").forEach(inp=>{
+    inp.onchange = ()=>{
+      const v = parseFloat(inp.value);
+      if(v>0) setWeightStep(inp.getAttribute("data-wstep"), v);
+    };
+  });
+  view.querySelectorAll("[data-wadj]").forEach(btn=>{
+    btn.onclick = ()=>{
+      const id = btn.getAttribute("data-wadj");
+      const it = items.find(x=>x.id===id);
+      const amt = parseFloat(document.getElementById("wstep_"+id).value);
+      if(!it || !(amt>0)){ alert("Enter an amount to change the weight by."); return; }
+      setWeightStep(id, amt);
+      const next = Math.max(0, Math.round((it._weight + amt*parseInt(btn.getAttribute("data-sign"),10))*100)/100);
+      setExerciseOverride(id, {weight: next});
       saveData();
       renderToday();
     };

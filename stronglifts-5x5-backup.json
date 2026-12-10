@@ -121,6 +121,13 @@
         "subtitle": "Squat \u00b7 Press \u00b7 Deadlift",
         "hasAlt": false
       }
+    },
+    "weightStep": {
+      "sl_squat": 5,
+      "sl_bench": 5,
+      "sl_row": 5,
+      "sl_ohp": 5,
+      "sl_deadlift": 10
     }
   },
   "earnedBadges": {},
