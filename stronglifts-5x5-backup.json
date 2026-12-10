@@ -3,20 +3,14 @@
   "settings": {
     "dayMapByWeek": {
       "A": {
-        "1": 7,
-        "2": 7,
         "3": 4,
         "4": 5,
-        "5": 4,
-        "6": 7
+        "5": 4
       },
       "B": {
-        "1": 7,
-        "2": 7,
         "3": 5,
         "4": 4,
-        "5": 5,
-        "6": 7
+        "5": 5
       }
     },
     "exerciseOverrides": {},
@@ -110,7 +104,24 @@
       },
       "override": "auto"
     },
-    "scheduledSpecialDays": {}
+    "scheduledSpecialDays": {},
+    "restDays": [
+      1,
+      2,
+      6
+    ],
+    "slotNames": {
+      "4": {
+        "title": "Workout A",
+        "subtitle": "Squat \u00b7 Bench \u00b7 Row",
+        "hasAlt": false
+      },
+      "5": {
+        "title": "Workout B",
+        "subtitle": "Squat \u00b7 Press \u00b7 Deadlift",
+        "hasAlt": false
+      }
+    }
   },
   "earnedBadges": {},
   "goals": [],

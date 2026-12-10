@@ -280,6 +280,11 @@ const PLAN = {
  0: null // Sunday = rest
 };
 
+// Remembers the stock title/subtitle/hasAlt of each plan slot so user renames
+// (settings.slotNames) can be applied and cleanly undone.
+const PLAN_DEFAULTS = {};
+for(const k in PLAN){ if(PLAN[k]) PLAN_DEFAULTS[k] = {title:PLAN[k].title, subtitle:PLAN[k].subtitle, hasAlt:PLAN[k].hasAlt}; }
+
 /* ============================= BADGES ============================= */
 const BADGES = [
   {id:"first",     ic:"🌱", name:"First Step",       desc:"Complete your first workout", check:(s)=>s.totalWorkouts>=1},
@@ -291,7 +296,7 @@ const BADGES = [
   {id:"w25",        ic:"💪", name:"25 Workouts",      desc:"Log 25 total workouts", check:(s)=>s.totalWorkouts>=25, prog:(s)=>[s.totalWorkouts,25]},
   {id:"w50",        ic:"🏆", name:"50 Workouts",      desc:"Log 50 total workouts", check:(s)=>s.totalWorkouts>=50, prog:(s)=>[s.totalWorkouts,50]},
   {id:"w100",       ic:"👑", name:"100 Workouts",     desc:"Log 100 total workouts", check:(s)=>s.totalWorkouts>=100, prog:(s)=>[s.totalWorkouts,100]},
-  {id:"perfectweek", ic:"⭐", name:"Perfect Week",    desc:"All 6 training days done in one calendar week", check:(s)=>s.perfectWeeks>=1},
+  {id:"perfectweek", ic:"⭐", name:"Perfect Week",    desc:"Every training day done in one calendar week", check:(s)=>s.perfectWeeks>=1},
   {id:"triple",     ic:"🎯", name:"Triple Threat",    desc:"Log a run, a bike, and a swim", check:(s)=>s.cardioTypes.size>=3, prog:(s)=>[s.cardioTypes.size,3]},
   {id:"goalCreated", ic:"🎯", name:"Goal Setter",     desc:"Create a custom goal", check:(s)=>s.goalsCreated>=1},
   {id:"goalHalfway", ic:"📈", name:"Halfway There",   desc:"Reach 50% progress on a goal", check:(s)=>s.maxGoalProgress>=0.5},
@@ -388,6 +393,23 @@ function migrateData(){
   if(!DATA.settings.scheduledSpecialDays) DATA.settings.scheduledSpecialDays = {};
   if(!DATA.specialDays) DATA.specialDays = [];
   if(!DATA.goals) DATA.goals = [];
+  // Optional customizations; absent in older saves, which behave exactly as before
+  // (only Sunday is a rest day, stock workout names).
+  if(!Array.isArray(DATA.settings.restDays)) DATA.settings.restDays = [];
+  if(!DATA.settings.slotNames) DATA.settings.slotNames = {};
+  applyPlanOverrides();
+}
+// Extra rest days (0 = Sunday is always rest). Stored as weekday numbers 1-6.
+function isRestDow(dow){ return dow===0 || ((DATA.settings.restDays||[]).indexOf(dow) !== -1); }
+// Applies settings.slotNames ({slot:{title, subtitle, hasAlt}}) over the stock PLAN names.
+function applyPlanOverrides(){
+  const names = (DATA.settings && DATA.settings.slotNames) || {};
+  for(const k in PLAN_DEFAULTS){
+    const def = PLAN_DEFAULTS[k], o = names[k] || {};
+    PLAN[k].title = o.title || def.title;
+    PLAN[k].subtitle = o.title ? (o.subtitle || "") : def.subtitle;
+    PLAN[k].hasAlt = o.hasAlt!=null ? !!o.hasAlt : def.hasAlt;
+  }
 }
 let DATA = loadData();
 migrateData();
@@ -514,7 +536,7 @@ function isDayMapDefaultForWeek(weekKey){
   return [1,2,3,4,5,6].every(k => (map[k]||k) === DEFAULT_DAY_MAP[k]);
 }
 function mappedDow(dow, weekKey){
-  if(dow===0) return 0; // Sunday is always the rest day, never swappable
+  if(isRestDow(dow)) return 0; // Sunday (and any user-chosen rest day) has no workout
   const map = dayMapForWeek(weekKey);
   return (map && map[dow]) ? map[dow] : dow;
 }
@@ -955,7 +977,7 @@ function computeStats(){
   // unless that specific Sunday was completed as a special training day,
   // in which case it counts like any other scheduled day.
   function isCompleted(dateStr){ return logs[dateStr] && logs[dateStr].fullyCompleted; }
-  function scheduledDow(dow, key){ return dow !== 0 || !!(logs[key] && logs[key].specialDayId); }
+  function scheduledDow(dow, key){ return !isRestDow(dow) || !!(logs[key] && logs[key].specialDayId); }
 
   // current streak: walk backward from today
   let cur = 0;
@@ -993,14 +1015,15 @@ function computeStats(){
   const byWeek = {};
   for(const k in logs){
     const d = new Date(k+"T00:00:00");
-    if(d.getDay()===0) continue;
+    if(isRestDow(d.getDay())) continue;
     const wkKey = d.getFullYear()+"-"+getWeekNumber(d);
     if(!byWeek[wkKey]) byWeek[wkKey] = new Set();
     if(logs[k].fullyCompleted) byWeek[wkKey].add(d.getDay());
   }
   let perfectWeeks = 0;
+  const trainingDayCount = [1,2,3,4,5,6].filter(x=>!isRestDow(x)).length;
   for(const wk in byWeek){
-    if(byWeek[wk].size>=6) perfectWeeks++;
+    if(byWeek[wk].size>=trainingDayCount) perfectWeeks++;
   }
 
   const goalsCreated = DATA.goals.length;
@@ -1668,7 +1691,7 @@ function renderHistory(){
     const log = DATA.logs[key];
     let cls = "";
     if(d > today) cls = "future";
-    else if(dow===0) cls = "rest";
+    else if(isRestDow(dow)) cls = "rest";
     else if(log && log.fullyCompleted) cls = "done";
     else if(d < today) cls = "missed";
     // a completed special training day always reads as done, even on an
@@ -1744,7 +1767,7 @@ function showDayModal(key){
     } else {
       body += `<p style="color:var(--muted);font-size:13.5px;">${isFuture ? "Scheduled - nothing logged yet." : "Scheduled - open the Today tab to log it."}</p>`;
     }
-  } else if(dow===0){
+  } else if(isRestDow(dow)){
     // Sunday / rest day
     if(log){
       body = `<p style="color:var(--muted);font-size:13.5px;">${log.fullyCompleted? "Marked as rested ✅" : "Not logged"}</p>`;
@@ -2176,6 +2199,26 @@ function renderSettings(){
     <div class="card">
       <div class="settings-row">
         <div>
+          <div class="lbl">Rest days &amp; workout names</div>
+          <div class="desc">Sunday is always a rest day. Tick any other days you want off, and rename the workouts if you like.</div>
+        </div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;">
+        ${[1,2,3,4,5,6].map(dw=>`<label style="font-size:13.5px;display:flex;align-items:center;gap:5px;"><input type="checkbox" data-restdow="${dw}" ${isRestDow(dw)?"checked":""}> ${DOW_NAMES[dw].slice(0,3)}</label>`).join("")}
+      </div>
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line);">
+        ${[1,2,3,4,5,6].map(k=>`
+          <div class="field" style="margin-top:8px;">
+            <label>${PLAN_DEFAULTS[k].title}${PLAN_DEFAULTS[k].subtitle? " · "+PLAN_DEFAULTS[k].subtitle : ""}</label>
+            <input type="text" data-slotname="${k}" value="${((DATA.settings.slotNames[k]||{}).title||"").replace(/"/g,"&quot;")}" placeholder="${PLAN_DEFAULTS[k].title}">
+          </div>`).join("")}
+        <div style="font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.5;">Leave a name blank to use the original.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="settings-row">
+        <div>
           <div class="lbl">Swap workout days</div>
           <div class="desc">Permanently swap which day two workouts fall on - within one week, or between two different weeks.</div>
         </div>
@@ -2325,6 +2368,26 @@ function renderSettings(){
     swapWeekSelected = e.target.value;
     renderSettings();
   };
+  view.querySelectorAll("[data-restdow]").forEach(cb=>{
+    cb.onchange = ()=>{
+      DATA.settings.restDays = [...view.querySelectorAll("[data-restdow]")]
+        .filter(c=>c.checked).map(c=>parseInt(c.getAttribute("data-restdow"),10));
+      saveData();
+      renderSettings();
+    };
+  });
+  view.querySelectorAll("[data-slotname]").forEach(inp=>{
+    inp.onchange = ()=>{
+      const k = inp.getAttribute("data-slotname");
+      const v = inp.value.trim();
+      const cur = {...(DATA.settings.slotNames[k]||{})};
+      if(v) cur.title = v; else { delete cur.title; delete cur.subtitle; }
+      if(Object.keys(cur).length) DATA.settings.slotNames[k] = cur; else delete DATA.settings.slotNames[k];
+      applyPlanOverrides();
+      saveData();
+      renderSettings();
+    };
+  });
   document.getElementById("swapDaysBtn").onclick = ()=>{
     const weekA = document.getElementById("swapWeekA").value;
     const dowA = parseInt(document.getElementById("swapDayA").value, 10);
