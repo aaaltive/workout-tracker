@@ -1,0 +1,118 @@
+{
+  "logs": {},
+  "settings": {
+    "dayMapByWeek": {
+      "A": {
+        "1": 7,
+        "2": 7,
+        "3": 4,
+        "4": 5,
+        "5": 4,
+        "6": 7
+      },
+      "B": {
+        "1": 7,
+        "2": 7,
+        "3": 5,
+        "4": 4,
+        "5": 5,
+        "6": 7
+      }
+    },
+    "exerciseOverrides": {},
+    "customExercises": {
+      "4": [
+        {
+          "id": "sl_squat",
+          "name": "Squat (45 lb)",
+          "sr": "5 x 5",
+          "notes": "Barbell back squat. Add 5 lb every session. Warm up with the empty bar first.",
+          "url": "https://stronglifts.com/squat/",
+          "week": "both",
+          "custom": true
+        },
+        {
+          "id": "sl_bench",
+          "name": "Bench Press (45 lb)",
+          "sr": "5 x 5",
+          "notes": "Add 5 lb each time you bench.",
+          "url": "https://stronglifts.com/bench-press/",
+          "week": "both",
+          "custom": true
+        },
+        {
+          "id": "sl_row",
+          "name": "Barbell Row (65 lb)",
+          "sr": "5 x 5",
+          "notes": "Add 5 lb each time you row.",
+          "url": "https://stronglifts.com/barbell-row/",
+          "week": "both",
+          "custom": true
+        }
+      ],
+      "5": [
+        {
+          "id": "sl_squat",
+          "name": "Squat (45 lb)",
+          "sr": "5 x 5",
+          "notes": "Barbell back squat. Add 5 lb every session. Warm up with the empty bar first.",
+          "url": "https://stronglifts.com/squat/",
+          "week": "both",
+          "custom": true
+        },
+        {
+          "id": "sl_ohp",
+          "name": "Overhead Press (45 lb)",
+          "sr": "5 x 5",
+          "notes": "Add 5 lb each time you press.",
+          "url": "https://stronglifts.com/overhead-press/",
+          "week": "both",
+          "custom": true
+        },
+        {
+          "id": "sl_deadlift",
+          "name": "Deadlift (95 lb)",
+          "sr": "1 x 5",
+          "notes": "Warm up with lighter sets first, then ONE work set of 5. Add 10 lb each time you deadlift.",
+          "url": "https://stronglifts.com/deadlift/",
+          "week": "both",
+          "custom": true
+        }
+      ]
+    },
+    "removedExerciseIds": {
+      "thu_jj": true,
+      "thu_burpee": true,
+      "thu_hk": true,
+      "thu_js": true,
+      "thu_pu": true,
+      "thu_pullup": true,
+      "thu_curlpress": true,
+      "fri_lunge": true,
+      "fri_calf": true,
+      "fri_gbridge": true,
+      "fri_wallsit": true,
+      "fri_facepull": true,
+      "fri_scap": true,
+      "fri_stepup": true,
+      "fri_bulg": true
+    },
+    "weightTracking": {},
+    "weekCycle": {
+      "count": 2,
+      "keys": [
+        "A",
+        "B"
+      ],
+      "names": {
+        "A": "A",
+        "B": "B"
+      },
+      "override": "auto"
+    },
+    "scheduledSpecialDays": {}
+  },
+  "earnedBadges": {},
+  "goals": [],
+  "specialDays": []
+}
